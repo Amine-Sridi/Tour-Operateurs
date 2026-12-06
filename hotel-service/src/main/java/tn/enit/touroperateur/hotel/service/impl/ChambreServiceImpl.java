@@ -16,7 +16,6 @@ import tn.enit.touroperateur.hotel.service.ChambreService;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Nominal behaviour only. Validation and error handling are added by hotel-exceptions (doc 03). */
 @Service
 @RequiredArgsConstructor
 public class ChambreServiceImpl implements ChambreService {
@@ -24,7 +23,6 @@ public class ChambreServiceImpl implements ChambreService {
     private final ChambreRepository repository;
     private final ChambreMapper mapper;
 
-    // UC-H1
     @Override
     @Transactional
     public ChambreResponse create(ChambreRequest req) {
@@ -32,7 +30,6 @@ public class ChambreServiceImpl implements ChambreService {
         return mapper.toResponse(saved);
     }
 
-    // UC-H2
     @Override
     @Transactional(readOnly = true)
     public List<ChambreResponse> findAll(Integer capaciteMin) {
@@ -42,14 +39,12 @@ public class ChambreServiceImpl implements ChambreService {
         return chambres.stream().map(mapper::toResponse).toList();
     }
 
-    // UC-H3
     @Override
     @Transactional(readOnly = true)
     public ChambreResponse findById(Long id) {
         return mapper.toResponse(findChambre(id));
     }
 
-    // UC-H4
     @Override
     @Transactional
     public ChambreResponse update(Long id, ChambreRequest req) {
@@ -58,14 +53,12 @@ public class ChambreServiceImpl implements ChambreService {
         return mapper.toResponse(repository.save(c));
     }
 
-    // UC-H5
     @Override
     @Transactional
     public void delete(Long id) {
         repository.delete(findChambre(id));
     }
 
-    // UC-H6 (no change to data)
     @Override
     @Transactional(readOnly = true)
     public DisponibiliteResponse verifierDisponibilite(Long id, int nombreChambres, Integer nombrePersonnes) {
@@ -78,7 +71,6 @@ public class ChambreServiceImpl implements ChambreService {
                 disponible, capaciteSuffisante, prixTotal);
     }
 
-    // UC-H7
     @Override
     @Transactional
     public ChambreResponse reserver(Long id, ReservationChambreRequest req) {
@@ -87,7 +79,6 @@ public class ChambreServiceImpl implements ChambreService {
         return mapper.toResponse(repository.save(c));
     }
 
-    // UC-H8
     @Override
     @Transactional
     public ChambreResponse liberer(Long id, LiberationChambreRequest req) {
@@ -96,7 +87,6 @@ public class ChambreServiceImpl implements ChambreService {
         return mapper.toResponse(repository.save(c));
     }
 
-    // single lookup point: 2B will replace orElseThrow() with orElseThrow(() -> new ChambreNotFoundException(id))
     private Chambre findChambre(Long id) {
         return repository.findById(id).orElseThrow();
     }

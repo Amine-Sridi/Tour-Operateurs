@@ -28,7 +28,6 @@ public class ChambreController {
 
     private final ChambreService service;
 
-    // H1 — 201 + Location
     @PostMapping
     public ResponseEntity<ChambreResponse> create(@RequestBody ChambreRequest req) {
         ChambreResponse created = service.create(req);
@@ -36,32 +35,27 @@ public class ChambreController {
         return ResponseEntity.created(location).body(created);
     }
 
-    // H2
     @GetMapping
     public ResponseEntity<List<ChambreResponse>> getAll(@RequestParam(required = false) Integer capaciteMin) {
         return ResponseEntity.ok(service.findAll(capaciteMin));
     }
 
-    // H3
     @GetMapping("/{id}")
     public ResponseEntity<ChambreResponse> getOne(@PathVariable Long id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
-    // H4
     @PutMapping("/{id}")
     public ResponseEntity<ChambreResponse> update(@PathVariable Long id, @RequestBody ChambreRequest req) {
         return ResponseEntity.ok(service.update(id, req));
     }
 
-    // H5 — 204
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    // H6
     @GetMapping("/{id}/disponibilite")
     public ResponseEntity<DisponibiliteResponse> disponibilite(@PathVariable Long id,
                                                                @RequestParam("chambres") int chambres,
@@ -69,13 +63,11 @@ public class ChambreController {
         return ResponseEntity.ok(service.verifierDisponibilite(id, chambres, personnes));
     }
 
-    // H7
     @PostMapping("/{id}/reserver")
     public ResponseEntity<ChambreResponse> reserver(@PathVariable Long id, @RequestBody ReservationChambreRequest req) {
         return ResponseEntity.ok(service.reserver(id, req));
     }
 
-    // H8
     @PostMapping("/{id}/liberer")
     public ResponseEntity<ChambreResponse> liberer(@PathVariable Long id, @RequestBody LiberationChambreRequest req) {
         return ResponseEntity.ok(service.liberer(id, req));

@@ -13,7 +13,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** One row = one room category (no dates). */
 @Entity
 @Table(name = "chambres")
 @Getter

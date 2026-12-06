@@ -21,12 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * One test per nominal case UC-H1 … UC-H8 (doc 02, section 3).
- * Seed (data.sql): 1 SIMPLE (cap 1, 10, 120.00), 2 DOUBLE (cap 2, 15, 180.00),
- * 3 TRIPLE (cap 3, 6, 240.00), 4 SUITE (cap 4, 2, 450.00).
- * Each test is rolled back, so the seed is intact for the next one.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -110,13 +104,11 @@ class ChambreControllerTest {
                 .andExpect(jsonPath("$.capaciteSuffisante").value(true))
                 .andExpect(jsonPath("$.prixTotal").value(360.00));
 
-        // not enough rooms / not enough capacity → still 200, booleans false
         mvc.perform(get(BASE + "/4/disponibilite").param("chambres", "3").param("personnes", "13"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.disponible").value(false))
                 .andExpect(jsonPath("$.capaciteSuffisante").value(false));
 
-        // personnes omitted → capaciteSuffisante true
         mvc.perform(get(BASE + "/1/disponibilite").param("chambres", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capaciteSuffisante").value(true))
