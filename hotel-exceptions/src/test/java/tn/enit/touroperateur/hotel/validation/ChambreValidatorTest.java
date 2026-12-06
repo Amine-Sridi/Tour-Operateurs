@@ -31,7 +31,9 @@ class ChambreValidatorTest {
 
     /** SUITE: capacity 4, 2 available. */
     private static Chambre suite() {
-        return new Chambre(4L, "SUITE", 4, 2, new BigDecimal("450.00"), 0L);
+        Chambre suite = new Chambre("SUITE", 4, 2, new BigDecimal("450.00"));
+        suite.setId(4L);
+        return suite;
     }
 
     @Test

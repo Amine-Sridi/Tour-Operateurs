@@ -2,7 +2,10 @@ package tn.enit.touroperateur.hotel.exception;
 
 import org.springframework.http.HttpStatus;
 
-/** Base class of every business error of the hotel service: carries the HTTP status and the error code. */
+/**
+ * A request that is well formed but refused by a business rule.
+ * Each subclass fixes its HTTP status and its {@code code}, which the orchestrator reads.
+ */
 public abstract class BusinessException extends RuntimeException {
 
     private final HttpStatus status;
