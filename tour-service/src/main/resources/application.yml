@@ -1,0 +1,45 @@
+server:
+  port: 8080
+  shutdown: graceful
+spring:
+  application.name: tour-service
+  # Base sur disque : l'état des sagas doit survivre à un arrêt de l'orchestrateur.
+  datasource.url: ${TOUR_DB_URL:jdbc:h2:file:./data/tourdb}
+  datasource.username: sa
+  jpa.hibernate.ddl-auto: update
+  jpa.open-in-view: false
+  mvc.problemdetails.enabled: false
+logging.pattern.correlation: "[%X{correlationId:-}] "
+
+tour:
+  services:
+    vols.url: ${VOLS_URL:http://localhost:8083}
+    hotel.url: ${HOTEL_URL:http://localhost:8082}
+    paiement.url: ${PAIEMENT_URL:http://localhost:8081}
+  resilience:
+    delai-connexion-ms: 1000
+    delai-reponse-ms: 2000
+    tentatives: 3
+    attente-initiale-ms: 200
+    appels-simultanes-max: 10        # cloison (bulkhead), par service
+    disjoncteur-fenetre: 10          # derniers appels observés
+    disjoncteur-minimum: 5           # pas de décision avant ce nombre d'appels
+    disjoncteur-seuil-echec: 50      # en pourcentage
+    disjoncteur-ouverture-ms: 10000
+    disjoncteur-essais: 2            # appels laissés passer en semi-ouvert
+  limite:
+    reservations-par-seconde: 10
+    jetons-par-seconde: 5
+  reprise:
+    intervalle-ms: 5000
+    verrou-ms: 30000
+    attente-initiale-ms: 5000
+    attente-max-ms: 60000
+  securite:
+    # Vide : une clé aléatoire est tirée au démarrage. À définir dès qu'il y a plusieurs instances.
+    secret: ${TOUR_JWT_SECRET:}
+    duree-jeton-s: 3600
+    # Comptes de démonstration, à remplacer par des variables d'environnement hors démo.
+    utilisateurs:
+      alice: ${TOUR_MDP_ALICE:demo-alice}
+      bob: ${TOUR_MDP_BOB:demo-bob}

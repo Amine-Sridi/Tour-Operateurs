@@ -1,0 +1,39 @@
+# Seul l'orchestrateur est publié. Les trois participants ne sont joignables que sur le réseau interne.
+x-service: &service
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://localhost:$$PORT/health/ready || exit 1"]
+    interval: 10s
+    timeout: 3s
+    retries: 5
+    start_period: 40s
+
+services:
+  vols:
+    <<: *service
+    build: { context: ., args: { MODULE: vols-microservice } }
+    environment: { PORT: "8083" }
+  hotel:
+    <<: *service
+    build: { context: ., args: { MODULE: hotel-service-v2 } }
+    environment: { PORT: "8082" }
+  paiement:
+    <<: *service
+    build: { context: ., args: { MODULE: paiement-service } }
+    environment: { PORT: "8081" }
+  tour:
+    <<: *service
+    build: { context: ., args: { MODULE: tour-service } }
+    ports: ["8080:8080"]
+    environment:
+      PORT: "8080"
+      VOLS_URL: http://vols:8083
+      HOTEL_URL: http://hotel:8082
+      PAIEMENT_URL: http://paiement:8081
+      TOUR_JWT_SECRET: ${TOUR_JWT_SECRET:-}
+    volumes: ["tour-data:/app/data"]
+    # Pas de dépendance stricte : l'orchestrateur démarre même si un participant est en panne.
+    depends_on: [vols, hotel, paiement]
+
+volumes:
+  tour-data:

@@ -1,0 +1,471 @@
+openapi: 3.0.1
+info:
+  title: Tour Service
+  description: "Réservation de tours : saga orchestrée vol + hôtel + paiement, avec\
+    \ compensation."
+  version: v1
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- jeton: []
+paths:
+  /api/v1/reservations:
+    get:
+      tags:
+      - Réservations de tour
+      summary: "T4 - Mes réservations, de la plus récente à la plus ancienne"
+      operationId: lister
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+          default: 0
+      - name: taille
+        in: query
+        required: false
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReservationResponse"
+    post:
+      tags:
+      - Réservations de tour
+      summary: "T3 - Réserver un tour (saga vol, hôtel, paiement)"
+      operationId: reserver
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        description: "Identifiant unique de la demande, à renvoyer tel quel en cas\
+          \ de nouvel essai"
+        required: false
+        schema:
+          pattern: "^[A-Za-z0-9_-]{8,80}$"
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+        required: true
+      responses:
+        "409":
+          description: Clé d'idempotence réutilisée pour une autre demande
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "202":
+          description: "Issue pas encore connue, à suivre avec l'en-tête Location"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        "422":
+          description: "Refus métier, tout est annulé"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "201":
+          description: Réservation confirmée
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        "503":
+          description: "Service en panne, tout est annulé"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "200":
+          description: "Clé d'idempotence déjà utilisée : réservation existante"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+  /api/v1/reservations/{id}/annuler:
+    post:
+      tags:
+      - Réservations de tour
+      summary: "T7 - Annuler une réservation confirmée (sièges, chambres et argent\
+        \ rendus)"
+      operationId: annuler
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "202":
+          description: "Annulation en cours, un service est en panne"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        "200":
+          description: Réservation annulée
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+  /api/v1/auth/token:
+    post:
+      tags:
+      - Authentification
+      summary: T1 - Obtenir un jeton JWT
+      operationId: jeton
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Identifiants"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Jeton"
+      security: []
+  /metrics:
+    get:
+      tags:
+      - Santé et métriques
+      operationId: metrics
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+      security: []
+  /health/ready:
+    get:
+      tags:
+      - Santé et métriques
+      operationId: ready
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security: []
+  /health/live:
+    get:
+      tags:
+      - Santé et métriques
+      operationId: live
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+      security: []
+  /api/v1/reservations/{id}:
+    get:
+      tags:
+      - Réservations de tour
+      summary: T5 - État d'une réservation
+      operationId: lire
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+  /api/v1/reservations/{id}/journal:
+    get:
+      tags:
+      - Réservations de tour
+      summary: T6 - Journal de la saga
+      operationId: journal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvenementResponse"
+  /api/v1/devis:
+    get:
+      tags:
+      - Réservations de tour
+      summary: T2 - Disponibilité et prix d'un tour (vol + hôtel)
+      operationId: devis
+      parameters:
+      - name: vol
+        in: query
+        required: true
+        schema:
+          pattern: "^[A-Z0-9]{3,10}$"
+          type: string
+      - name: sieges
+        in: query
+        required: true
+        schema:
+          maximum: 50
+          minimum: 1
+          type: integer
+          format: int32
+      - name: chambreId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: chambres
+        in: query
+        required: true
+        schema:
+          maximum: 50
+          minimum: 1
+          type: integer
+          format: int32
+      - name: personnes
+        in: query
+        required: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DevisResponse"
+components:
+  schemas:
+    ReservationRequest:
+      required:
+      - chambreId
+      - compte
+      - nombreChambres
+      - nombrePersonnes
+      - nombreSieges
+      - vol
+      type: object
+      properties:
+        compte:
+          pattern: "^[A-Z0-9-]{3,20}$"
+          type: string
+        vol:
+          pattern: "^[A-Z0-9]{3,10}$"
+          type: string
+        nombreSieges:
+          maximum: 50
+          minimum: 1
+          type: integer
+          format: int32
+        chambreId:
+          type: integer
+          format: int64
+        nombreChambres:
+          maximum: 50
+          minimum: 1
+          type: integer
+          format: int32
+        nombrePersonnes:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          format: int32
+        error:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldErrorDetail"
+    FieldErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    Etape:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - VOL
+          - HOTEL
+          - PAIEMENT
+        statut:
+          type: string
+          enum:
+          - A_FAIRE
+          - EN_COURS
+          - FAITE
+          - NON_FAITE
+          - INCERTAINE
+          - COMPENSEE
+          - COMPENSATION_REFUSEE
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        statut:
+          type: string
+          enum:
+          - EN_COURS
+          - COMPENSATION_EN_COURS
+          - CONFIRMEE
+          - REFUSEE
+          - ECHOUEE
+          - ANNULEE
+          - INTERVENTION_REQUISE
+        compte:
+          type: string
+        vol:
+          type: string
+        nombreSieges:
+          type: integer
+          format: int32
+        chambreId:
+          type: integer
+          format: int64
+        nombreChambres:
+          type: integer
+          format: int32
+        nombrePersonnes:
+          type: integer
+          format: int32
+        montantTotal:
+          type: number
+        codeErreur:
+          type: string
+        messageErreur:
+          type: string
+        etapes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Etape"
+        creeLe:
+          type: string
+          format: date-time
+        majLe:
+          type: string
+          format: date-time
+    Identifiants:
+      required:
+      - motDePasse
+      - utilisateur
+      type: object
+      properties:
+        utilisateur:
+          type: string
+        motDePasse:
+          type: string
+    Jeton:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+    EvenementResponse:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date-time
+        evenement:
+          type: string
+        detail:
+          type: string
+    DevisResponse:
+      type: object
+      properties:
+        vol:
+          $ref: "#/components/schemas/Partie"
+        hotel:
+          $ref: "#/components/schemas/Partie"
+        montantTotal:
+          type: number
+        reservable:
+          type: boolean
+        servicesIndisponibles:
+          type: array
+          items:
+            type: string
+    Partie:
+      type: object
+      properties:
+        disponible:
+          type: boolean
+        nombreDisponible:
+          type: integer
+          format: int32
+        prix:
+          type: number
+  securitySchemes:
+    jeton:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

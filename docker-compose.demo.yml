@@ -1,0 +1,5 @@
+# Ouvre aussi les participants, sur cette machine seulement, pour scripts/demo.sh et leurs Swagger.
+services:
+  vols: { ports: ["127.0.0.1:8083:8083"] }
+  hotel: { ports: ["127.0.0.1:8082:8082"] }
+  paiement: { ports: ["127.0.0.1:8081:8081"] }

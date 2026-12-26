@@ -1,0 +1,357 @@
+openapi: 3.0.1
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- url: http://localhost:8081
+  description: Generated server url
+tags:
+- name: Comptes
+  description: Comptes bancaires et operations de paiement
+paths:
+  /api/v1/comptes/{numero}:
+    get:
+      tags:
+      - Comptes
+      summary: P3 - Lire un compte
+      operationId: getOne
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompteResponse"
+    put:
+      tags:
+      - Comptes
+      summary: P4 - Corriger le solde
+      operationId: updateSolde
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSoldeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompteResponse"
+    delete:
+      tags:
+      - Comptes
+      summary: P5 - Supprimer un compte
+      operationId: delete
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+  /api/v1/comptes:
+    get:
+      tags:
+      - Comptes
+      summary: P2 - Lister les comptes
+      operationId: getAll
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompteResponse"
+    post:
+      tags:
+      - Comptes
+      summary: P1 - Creer un compte
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCompteRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompteResponse"
+  /api/v1/comptes/{numero}/debit:
+    post:
+      tags:
+      - Comptes
+      summary: P6 - Debiter un compte
+      operationId: debit
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MontantRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompteResponse"
+  /api/v1/comptes/{numero}/credit:
+    post:
+      tags:
+      - Comptes
+      summary: P7 - Crediter un compte
+      operationId: credit
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MontantRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompteResponse"
+  /api/v1/comptes/virement:
+    post:
+      tags:
+      - Comptes
+      summary: P8 - Virement entre deux comptes
+      operationId: virement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VirementRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VirementResponse"
+  /health/ready:
+    get:
+      tags:
+      - health-controller
+      operationId: ready
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /health/live:
+    get:
+      tags:
+      - health-controller
+      operationId: live
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /api/v1/comptes/{numero}/solde-suffisant:
+    get:
+      tags:
+      - Comptes
+      summary: P9 - Verifier si le solde est suffisant
+      operationId: soldeSuffisant
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: montant
+        in: query
+        required: true
+        schema:
+          type: number
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SoldeCheckResponse"
+  /api/v1/comptes/{numero}/operations:
+    get:
+      tags:
+      - Comptes
+      summary: P10 - Historique des operations (plus recentes d'abord)
+      operationId: operations
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OperationResponse"
+components:
+  schemas:
+    UpdateSoldeRequest:
+      required:
+      - solde
+      type: object
+      properties:
+        solde:
+          type: number
+    CompteResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        numero:
+          type: string
+        solde:
+          type: number
+        dateCreation:
+          type: string
+          format: date-time
+    CreateCompteRequest:
+      required:
+      - numero
+      - soldeInitial
+      type: object
+      properties:
+        numero:
+          pattern: "^[A-Z0-9-]{3,20}$"
+          type: string
+        soldeInitial:
+          type: number
+    MontantRequest:
+      required:
+      - montant
+      type: object
+      properties:
+        montant:
+          type: number
+        reference:
+          maxLength: 50
+          minLength: 0
+          type: string
+    VirementRequest:
+      required:
+      - compteDestination
+      - compteSource
+      - montant
+      type: object
+      properties:
+        compteSource:
+          type: string
+        compteDestination:
+          type: string
+        montant:
+          type: number
+        reference:
+          maxLength: 50
+          minLength: 0
+          type: string
+    VirementResponse:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/CompteResponse"
+        destination:
+          $ref: "#/components/schemas/CompteResponse"
+        reference:
+          type: string
+    SoldeCheckResponse:
+      type: object
+      properties:
+        numero:
+          type: string
+        solde:
+          type: number
+        montantDemande:
+          type: number
+        suffisant:
+          type: boolean
+    OperationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - CREDIT
+          - DEBIT
+          - VIREMENT_EMIS
+          - VIREMENT_RECU
+          - AJUSTEMENT
+        montant:
+          type: number
+        soldeApres:
+          type: number
+        reference:
+          type: string
+        dateOperation:
+          type: string
+          format: date-time
