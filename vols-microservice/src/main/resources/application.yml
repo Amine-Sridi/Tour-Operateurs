@@ -1,6 +1,10 @@
 server:
   port: 8083
+logging.pattern.correlation: "[%X{correlationId:-}] "
 spring:
+  mvc:
+    problemdetails:
+      enabled: false
   application:
     name: vols-service
   datasource:

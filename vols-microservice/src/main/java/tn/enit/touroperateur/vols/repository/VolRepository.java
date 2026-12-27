@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface VolRepository extends JpaRepository<Vol, Long> {
     Optional<Vol> findByNumero(String numero);
+    boolean existsByNumero(String numero);
     List<Vol> findByNombreSiegesDisponiblesGreaterThanEqual(int sieges);
 }
