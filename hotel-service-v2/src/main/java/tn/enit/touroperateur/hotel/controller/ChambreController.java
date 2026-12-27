@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -91,14 +92,16 @@ public class ChambreController {
     /** H7. */
     @PostMapping("/{id}/reserver")
     public ResponseEntity<ChambreResponse> reserver(@PathVariable("id") Long id,
-                                                    @Valid @RequestBody ReservationChambreRequest req) {
-        return ResponseEntity.ok(service.reserver(id, req));
+                                                    @Valid @RequestBody ReservationChambreRequest req,
+            @RequestHeader(value = "Idempotency-Key", required = false) String cle) {
+        return ResponseEntity.ok(service.reserver(id, req, cle));
     }
 
     /** H8: undo of H7. */
     @PostMapping("/{id}/liberer")
     public ResponseEntity<ChambreResponse> liberer(@PathVariable("id") Long id,
-                                                   @Valid @RequestBody LiberationChambreRequest req) {
-        return ResponseEntity.ok(service.liberer(id, req));
+                                                   @Valid @RequestBody LiberationChambreRequest req,
+            @RequestHeader(value = "Idempotency-Key", required = false) String cle) {
+        return ResponseEntity.ok(service.liberer(id, req, cle));
     }
 }

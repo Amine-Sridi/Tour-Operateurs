@@ -98,6 +98,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleAny(Exception ex, HttpServletRequest req) {
+        // Spring's own HTTP errors (404 unknown URL, 405, 415...) keep their status.
+        if (ex instanceof org.springframework.web.ErrorResponse e) {
+            HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
+            return build(status, status.name(), "Requête non prise en charge", req, NO_DETAILS);
+        }
         log.error("Erreur inattendue sur {} {}", req.getMethod(), req.getRequestURI(), ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "Erreur interne inattendue", req, NO_DETAILS);
