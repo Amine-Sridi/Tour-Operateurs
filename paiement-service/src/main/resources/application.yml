@@ -1,7 +1,11 @@
 server:
-  port: 8085
+  port: 8071
 
+logging.pattern.correlation: "[%X{correlationId:-}] "
 spring:
+  mvc:
+    problemdetails:
+      enabled: false
   application:
     name: paiement-service
   datasource:
@@ -9,6 +13,7 @@ spring:
     username: sa
     password:
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
     defer-datasource-initialization: true

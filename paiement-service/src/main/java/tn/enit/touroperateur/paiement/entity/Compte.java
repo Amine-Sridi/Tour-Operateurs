@@ -23,6 +23,10 @@ public class Compte {
     @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
 
+    /** Verrou optimiste : deux debits simultanes ne peuvent pas partir du meme solde. */
+    @Version
+    private Long version;
+
     @OneToMany(mappedBy = "compte", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Operation> operations = new ArrayList<>();
 
