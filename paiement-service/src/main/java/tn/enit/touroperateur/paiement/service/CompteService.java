@@ -16,9 +16,9 @@ public interface CompteService {
 
     void deleteCompte(String numero);
 
-    CompteResponse debiter(String numero, MontantRequest req);
+    CompteResponse debiter(String numero, MontantRequest req, String cle);
 
-    CompteResponse crediter(String numero, MontantRequest req);
+    CompteResponse crediter(String numero, MontantRequest req, String cle);
 
     VirementResponse virement(VirementRequest req);
 

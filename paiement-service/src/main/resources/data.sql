@@ -1,4 +1,4 @@
-INSERT INTO comptes (numero, solde, date_creation) VALUES
- ('CPT-0001',    1500.00, CURRENT_TIMESTAMP),
- ('CPT-0002',     300.00, CURRENT_TIMESTAMP),
- ('CPT-AGENCE', 10000.00, CURRENT_TIMESTAMP);
+INSERT INTO comptes (numero, solde, date_creation, version) VALUES
+ ('CPT-0001',    1500.00, CURRENT_TIMESTAMP, 0),
+ ('CPT-0002',     300.00, CURRENT_TIMESTAMP, 0),
+ ('CPT-AGENCE', 10000.00, CURRENT_TIMESTAMP, 0);
