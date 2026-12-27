@@ -30,8 +30,8 @@ public interface ChambreService {
     DisponibiliteResponse verifierDisponibilite(Long id, int nombreChambres, Integer nombrePersonnes);
 
     /** UC-H7: takes rooms out of the stock. */
-    ChambreResponse reserver(Long id, ReservationChambreRequest req);
+    ChambreResponse reserver(Long id, ReservationChambreRequest req, String cle);
 
     /** UC-H8: puts rooms back into the stock. */
-    ChambreResponse liberer(Long id, LiberationChambreRequest req);
+    ChambreResponse liberer(Long id, LiberationChambreRequest req, String cle);
 }

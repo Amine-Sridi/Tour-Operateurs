@@ -9,6 +9,7 @@ import tn.enit.touroperateur.hotel.dto.LiberationChambreRequest;
 import tn.enit.touroperateur.hotel.dto.ReservationChambreRequest;
 import tn.enit.touroperateur.hotel.entity.Chambre;
 import tn.enit.touroperateur.hotel.exception.ChambreNotFoundException;
+import tn.enit.touroperateur.hotel.idempotence.Idempotence;
 import tn.enit.touroperateur.hotel.mapper.ChambreMapper;
 import tn.enit.touroperateur.hotel.repository.ChambreRepository;
 import tn.enit.touroperateur.hotel.service.ChambreService;
@@ -23,11 +24,14 @@ public class ChambreServiceImpl implements ChambreService {
     private final ChambreRepository repository;
     private final ChambreMapper mapper;
     private final ChambreValidator validator;
+    private final Idempotence idempotence;
 
-    public ChambreServiceImpl(ChambreRepository repository, ChambreMapper mapper, ChambreValidator validator) {
+    public ChambreServiceImpl(ChambreRepository repository, ChambreMapper mapper, ChambreValidator validator,
+                              Idempotence idempotence) {
         this.repository = repository;
         this.mapper = mapper;
         this.validator = validator;
+        this.idempotence = idempotence;
     }
 
     @Override
@@ -94,24 +98,36 @@ public class ChambreServiceImpl implements ChambreService {
 
     @Override
     @Transactional
-    public ChambreResponse reserver(Long id, ReservationChambreRequest req) {
-        Chambre chambre = findChambre(id);
+    public ChambreResponse reserver(Long id, ReservationChambreRequest req, String cle) {
         int nombreChambres = req.nombreChambres();
+        String operation = "reserver:" + id + ":" + nombreChambres;
+        boolean dejaTraitee = idempotence.dejaTraitee(cle, operation);
+        Chambre chambre = findChambre(id);
+        if (dejaTraitee) {
+            return mapper.toResponse(chambre);
+        }
 
         // order fixed by doc 03: 404 (above) → 422 stock → 422 capacity
         validator.assertDisponibilite(chambre, nombreChambres);
         validator.assertCapacite(chambre, nombreChambres, req.nombrePersonnes());
 
         chambre.retirerChambres(nombreChambres);
-        return mapper.toResponse(repository.save(chambre));
+        idempotence.enregistrer(cle, operation);
+        return mapper.toResponse(repository.saveAndFlush(chambre));
     }
 
     @Override
     @Transactional
-    public ChambreResponse liberer(Long id, LiberationChambreRequest req) {
+    public ChambreResponse liberer(Long id, LiberationChambreRequest req, String cle) {
+        String operation = "liberer:" + id + ":" + req.nombreChambres();
+        boolean dejaTraitee = idempotence.dejaTraitee(cle, operation);
         Chambre chambre = findChambre(id);
+        if (dejaTraitee) {
+            return mapper.toResponse(chambre);
+        }
         chambre.ajouterChambres(req.nombreChambres());
-        return mapper.toResponse(repository.save(chambre));
+        idempotence.enregistrer(cle, operation);
+        return mapper.toResponse(repository.saveAndFlush(chambre));
     }
 
     /** The only place that loads a {@link Chambre}: an unknown id always ends in a 404. */
